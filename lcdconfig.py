@@ -159,7 +159,7 @@ def load():
         with open(CONFIG_FILE) as fp:
             cfg = json.load(fp)
     except (OSError, ValueError):
-        return copy.deepcopy(DEFAULT_CONFIG)
+        cfg = {}                     # the default pages need filling in too
     merged = copy.deepcopy(DEFAULT_CONFIG)
     merged.update(cfg)
     merged["pages"] = [applet_with_defaults(p) for p in merged.get("pages", [])
