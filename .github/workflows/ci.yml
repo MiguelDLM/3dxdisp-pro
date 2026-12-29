@@ -47,6 +47,11 @@ jobs:
               img = applets.RENDERERS[ptype](cfg, ctx)
               assert img.size == (320, 240), ptype
               print(ptype, "OK")
+          # Without a config file the default pages must be complete too.
+          for cfg in lcdconfig.load()["pages"]:
+              assert cfg["title"], cfg
+              applets.RENDERERS[cfg["type"]](cfg, ctx)
+          print("default pages OK")
           for combo in ("tab", "g", "ctrl+shift+z", "kp_plus", "f12"):
               assert validate_combo(combo) is None, combo
           assert validate_combo("nosuchkey") is not None
