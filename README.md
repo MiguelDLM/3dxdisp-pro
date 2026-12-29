@@ -213,7 +213,8 @@ spirit of 3DxWare's LCD applets on Windows. Available applets:
 - **Clock**: digital or **analog** (hands), 12/24h, seconds, date, custom font,
   colors and size, any time zone, and **dual clock** (two time zones at once).
 - **Clock & Weather**: time, date and current weather with the day's high and
-  low, for the town or city you set. Data comes from
+  low, for the town or city you set, in metric (°C, m/s) or imperial (°F, mph)
+  units. Data comes from
   [Open-Meteo](https://open-meteo.com) every 20 minutes, with no account or
   key. It receives the place name once and then coordinates rounded to about
   10 km; without a location nothing is requested.

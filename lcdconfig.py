@@ -47,6 +47,7 @@ APPLET_DEFAULTS = {
     "weather": {
         "title": "Clock & Weather",
         "location": "",              # town or city; empty = no requests
+        "units": "metric",           # metric (C, m/s) | imperial (F, mph)
         "use_24h": True,
     },
     "calendar": {

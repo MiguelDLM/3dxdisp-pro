@@ -314,6 +314,15 @@ def _weather_icon(code, night):
     return img.resize((size, size), Image.LANCZOS)
 
 
+def weather_units(cfg):
+    """(temperature, wind) formatters. Readings are always metric and only
+    converted here, so changing the units needs no new request."""
+    if cfg.get("units") == "imperial":
+        return (lambda c: f"{round(c * 9 / 5 + 32)}°",
+                lambda ms: f"{round(ms * 2.23694)} mph wind")
+    return lambda c: f"{round(c)}°", lambda ms: f"{round(ms)} m/s wind"
+
+
 def render_weather(cfg, readings):
     """readings: weather.Weather.snapshot(), or None."""
     img = Image.new("RGB", (WIDTH, HEIGHT), PANEL_BG)
@@ -337,17 +346,17 @@ def render_weather(cfg, readings):
         _panel_text(d, WIDTH // 2, 172, message, 18, PANEL_DIM, align="m")
         return img
 
+    degrees, wind = weather_units(cfg)
     img.paste(_weather_icon(readings["code"], readings["night"]), (12, 146))
-    _panel_text(d, 84, 138, f"{round(readings['temp'])}°", 46,
+    _panel_text(d, 84, 138, degrees(readings["temp"]), 46,
                 (255, 255, 255), bold=True, width=96)
     _panel_text(d, 181, 145, describe(readings["code"]), 18,
                 (255, 255, 255), bold=True, width=133)
-    _panel_text(d, 181, 168, f"Feels {round(readings['feels'])}°", 16,
+    _panel_text(d, 181, 168, f"Feels {degrees(readings['feels'])}", 16,
                 PANEL_DIM)
-    _panel_text(d, 181, 188, f"{readings['wind']:.0f} m/s wind", 16,
-                PANEL_DIM)
-    high_low = (f"High {round(readings['high'])}°  "
-                f"Low {round(readings['low'])}°")
+    _panel_text(d, 181, 188, wind(readings["wind"]), 16, PANEL_DIM)
+    high_low = (f"High {degrees(readings['high'])}  "
+                f"Low {degrees(readings['low'])}")
     _panel_text(d, 307, 212, high_low, 16, PANEL_DIM, align="r")
     free = 284 - d.textlength(high_low, font=_panel_font(16, False))
     _panel_text(d, 15, 212, readings["place"], 16, PANEL_ACCENT, width=free)

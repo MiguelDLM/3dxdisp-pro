@@ -81,6 +81,7 @@ FIELD_LABELS = {
     "background": "Background",
     "highlight": "Highlight color",
     "location": "Town or city (empty = no weather)",
+    "units": "Units",
     "timezone": "Time zone (empty = local)",
     "label": "Label",
     "second_timezone": "2nd time zone (dual clock)",
@@ -103,6 +104,7 @@ FIELD_LABELS = {
 # Option keys that are a fixed choice rather than free text.
 ENUM_FIELDS = {
     "style": ["digital", "analog"],
+    "units": ["metric", "imperial"],
     "claude_source": ["auto", "api", "local"],
 }
 
