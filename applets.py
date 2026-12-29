@@ -9,6 +9,7 @@ preview, so what you see there is pixel-exact.
 """
 
 import calendar
+import functools
 import math
 import os
 import platform
@@ -22,8 +23,9 @@ except ImportError:          # Python < 3.9
 
 from PIL import Image, ImageDraw, ImageFont
 
-from lcdconfig import font_path
+from lcdconfig import available_fonts, font_path
 from spplcd import WIDTH, HEIGHT
+from weather import STALE_SECONDS, describe
 
 ACTION_LABELS = {
     "sensitivity-up": "Sensitivity +",
@@ -84,6 +86,43 @@ def _usage_color(fraction):
     if fraction < 0.85:
         return (240, 200, 0)
     return (230, 40, 40)
+
+
+# --------------------------------------------------------------------------
+# Full-screen panels: larger text in a proportional font, no title bar
+# --------------------------------------------------------------------------
+
+PANEL_BG = (10, 14, 20)
+PANEL_DIM = (150, 165, 180)
+PANEL_ACCENT = (70, 170, 255)
+
+
+@functools.lru_cache(maxsize=None)
+def _panel_font(size, bold):
+    fonts = available_fonts()
+    for name in (("NotoSans-Bold", "DejaVuSans-Bold") if bold
+                 else ("NotoSans-Regular", "DejaVuSans")):
+        if name in fonts:
+            return font(size, name)
+    return font(size)
+
+
+def _panel_text(d, x, y, text, size, color, bold=False, align="l",
+                width=None):
+    """One line with its top at y. Text wider than `width` gets smaller, down
+    to 3/4 of its size, and is then cut with an ellipsis."""
+    f = _panel_font(size, bold)
+    smallest = size * 3 // 4
+    while (width is not None and size > smallest
+           and d.textlength(text, font=f) > width):
+        size -= 1
+        y += 1                       # keeps the baseline about level
+        f = _panel_font(size, bold)
+    if width is not None and d.textlength(text, font=f) > width:
+        while text and d.textlength(text + "…", font=f) > width:
+            text = text[:-1]
+        text = text.rstrip() + "…"
+    d.text((x, y), text, fill=color, font=f, anchor=align + "a")
 
 
 # --------------------------------------------------------------------------
@@ -234,6 +273,86 @@ def render_analog_clock(cfg):
 # --------------------------------------------------------------------------
 # Calendar
 # --------------------------------------------------------------------------
+
+@functools.lru_cache(maxsize=8)
+def _weather_icon(code, night):
+    scale, size = 4, 64             # drawn large, then reduced: smooth edges
+    img = Image.new("RGB", (size * scale, size * scale), PANEL_BG)
+    d = ImageDraw.Draw(img)
+
+    def dot(x, y, w, h, color):
+        d.ellipse([x * scale, y * scale, (x + w) * scale - 1,
+                   (y + h) * scale - 1], fill=color)
+
+    def line(points, color):
+        d.line([(x * scale, y * scale) for x, y in points], fill=color,
+               width=3 * scale, joint="curve")
+
+    yellow, cloud = (255, 200, 60), (185, 198, 212)
+    if code <= 2:                   # sun or moon, behind a cloud for code 2
+        r, x, y = (26, 30, 0) if code == 2 else (36, 12, 8)
+        dot(x, y, r, r, (210, 220, 240) if night else yellow)
+        if night:
+            dot(x + r * .35, y - r * .1, r * .85, r * .85, PANEL_BG)
+    if code >= 2:
+        dot(2, 18, 24, 22, cloud)
+        dot(14, 8, 30, 30, cloud)
+        dot(34, 18, 24, 22, cloud)
+        d.rectangle([14 * scale, 26 * scale, 46 * scale, 40 * scale - 1],
+                    fill=cloud)
+    if code >= 95:
+        line([(32, 40), (25, 49), (34, 49), (27, 58)], yellow)
+    elif 71 <= code <= 77 or code in (85, 86):
+        for i in range(3):
+            dot(12 + i * 15, 44 + (i % 2) * 6, 6, 6, (255, 255, 255))
+    elif code >= 51:
+        for i in range(3):
+            line([(17 + i * 14, 44), (12 + i * 14, 55)], PANEL_ACCENT)
+    elif code >= 45:
+        line([(6, 46), (54, 46)], PANEL_DIM)
+        line([(12, 53), (48, 53)], PANEL_DIM)
+    return img.resize((size, size), Image.LANCZOS)
+
+
+def render_weather(cfg, readings):
+    """readings: weather.Weather.snapshot(), or None."""
+    img = Image.new("RGB", (WIDTH, HEIGHT), PANEL_BG)
+    d = ImageDraw.Draw(img)
+    now = datetime.now()
+    clock = (now.strftime("%H:%M") if cfg["use_24h"]
+             else now.strftime("%I:%M").lstrip("0"))
+    _panel_text(d, WIDTH // 2, -10, clock, 84, (255, 255, 255), bold=True,
+                align="m")
+    _panel_text(d, WIDTH // 2, 98, f"{now:%A} {now.day} {now:%B %Y}", 21,
+                PANEL_ACCENT, align="m", width=312)
+    d.line([14, 136, 306, 136], fill=(45, 58, 74))
+
+    readings = readings or {}
+    message = None
+    if not str(cfg["location"]).strip():
+        message = "Weather: no location set"
+    elif time.time() - readings.get("updated", 0) > STALE_SECONDS:
+        message = readings.get("error") or "Loading weather..."
+    if message:
+        _panel_text(d, WIDTH // 2, 172, message, 18, PANEL_DIM, align="m")
+        return img
+
+    img.paste(_weather_icon(readings["code"], readings["night"]), (12, 146))
+    _panel_text(d, 84, 138, f"{round(readings['temp'])}°", 46,
+                (255, 255, 255), bold=True, width=96)
+    _panel_text(d, 181, 145, describe(readings["code"]), 18,
+                (255, 255, 255), bold=True, width=133)
+    _panel_text(d, 181, 168, f"Feels {round(readings['feels'])}°", 16,
+                PANEL_DIM)
+    _panel_text(d, 181, 188, f"{readings['wind']:.0f} m/s wind", 16,
+                PANEL_DIM)
+    high_low = (f"High {round(readings['high'])}°  "
+                f"Low {round(readings['low'])}°")
+    _panel_text(d, 307, 212, high_low, 16, PANEL_DIM, align="r")
+    free = 284 - d.textlength(high_low, font=_panel_font(16, False))
+    _panel_text(d, 15, 212, readings["place"], 16, PANEL_ACCENT, width=free)
+    return img
+
 
 def render_calendar(cfg):
     now = datetime.now()
@@ -683,6 +802,7 @@ def draw_notification(img, app, summary, body):
 RENDERERS = {
     "mappings": lambda cfg, ctx: render_mappings(cfg),
     "clock": lambda cfg, ctx: render_clock(cfg),
+    "weather": lambda cfg, ctx: render_weather(cfg, ctx.get("weather")),
     "calendar": lambda cfg, ctx: render_calendar(cfg),
     "system": lambda cfg, ctx: render_system(cfg, ctx["stats"]),
     "input": lambda cfg, ctx: render_input(cfg, ctx.get("spnav")),

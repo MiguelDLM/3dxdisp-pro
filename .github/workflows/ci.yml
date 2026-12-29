@@ -52,6 +52,16 @@ jobs:
           assert validate_combo("nosuchkey") is not None
           ai.stop()
           print("key parser OK")
+          cfg = lcdconfig.applet_with_defaults(
+              {"type": "weather", "location": "Test"})
+          for code in range(100):
+              for night in (False, True):
+                  applets.render_weather(cfg, {
+                      "place": "Test", "code": code, "night": night,
+                      "temp": -24.6, "feels": -31, "wind": 12, "high": -19,
+                      "low": -28, "updated": time.time()})
+          applets.render_weather(cfg, {"error": "Weather unavailable"})
+          print("weather readings OK")
           assert updates.parse_version("v1.2.3") == (1, 2, 3)
           for newer, older in (("v1.1", "1.0"), ("v1.0.1", "1.0"),
                                ("v2", "1.9")):

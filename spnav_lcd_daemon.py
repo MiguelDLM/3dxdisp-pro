@@ -50,6 +50,7 @@ from notifications import NotificationListener
 from spnav_client import SpnavClient
 from spplcd import SpacePilotLCD
 from sysstats import SystemStats
+from weather import Weather
 
 try:
     from keyinjector import KeyInjector
@@ -79,6 +80,8 @@ def main():
     stats = SystemStats()
     spnav = None
     ai = None               # aiusage.AIUsage, only while an AI page exists
+    weather = None          # Weather, only while a weather page exists
+    weather_drawn = None    # readings last drawn
     updater = None          # updates.UpdateChecker, while the watch is on
     announced = None        # release tag already announced this run
     notif_listener = None
@@ -187,6 +190,7 @@ def main():
 
     def apply_config():
         nonlocal spnav, notif_listener, ai, updater, page, dirty, brightness
+        nonlocal weather
         if need_spnav() and spnav is None:
             spnav = SpnavClient(on_button=on_spacemouse_button)
         ai_cfg = ai_page()
@@ -195,6 +199,16 @@ def main():
                 ai = aiusage.AIUsage(ai_cfg)
             else:
                 ai.configure(ai_cfg)
+        weather_cfg = next((p for p in pages() if p["type"] == "weather"),
+                           None)
+        if weather_cfg is None:
+            if weather is not None:
+                weather.stop()
+                weather = None
+        elif weather is None:
+            weather = Weather(weather_cfg)
+        else:
+            weather.configure(weather_cfg)
         upd_cfg = cfg.get("updates") or {}
         if upd_cfg.get("enabled"):
             if updater is None:
@@ -346,6 +360,12 @@ def main():
             if now - last_render >= applets.refresh_interval(current):
                 dirty = True
 
+            if current["type"] == "weather" and weather is not None:
+                readings = weather.snapshot()
+                if readings is not weather_drawn:
+                    weather_drawn = readings
+                    dirty = True
+
             if updater is not None and notif is None:
                 release = updater.snapshot()
                 tag = release.get("tag")
@@ -397,6 +417,7 @@ def main():
                 ctx = {"stats": stats,
                        "spnav": spnav.state if spnav else None,
                        "ai": ai.snapshot() if ai else None,
+                       "weather": weather.snapshot() if weather else None,
                        "profiles_ui": {
                            "names": names,
                            "active": active_profile,
@@ -451,6 +472,8 @@ def main():
         spnav.stop()
     if ai:
         ai.stop()
+    if weather:
+        weather.stop()
     if updater:
         updater.stop()
     if notif_listener:

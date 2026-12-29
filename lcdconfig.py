@@ -44,6 +44,11 @@ APPLET_DEFAULTS = {
         "second_timezone": "",       # non-empty = dual clock
         "second_label": "",
     },
+    "weather": {
+        "title": "Clock & Weather",
+        "location": "",              # town or city; empty = no requests
+        "use_24h": True,
+    },
     "calendar": {
         "title": "Calendar",
         "week_starts_monday": True,
@@ -185,7 +190,11 @@ def mtime():
 def available_fonts():
     """Map of font name -> .ttf path for the fonts we can rely on."""
     fonts = {}
-    for pattern in ("/usr/share/fonts/truetype/dejavu/*.ttf",
+    for pattern in ("/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf",
+                    "/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf",
+                    "/usr/share/fonts/noto/NotoSans-Regular.ttf",
+                    "/usr/share/fonts/noto/NotoSans-Bold.ttf",
+                    "/usr/share/fonts/truetype/dejavu/*.ttf",
                     "/usr/share/fonts/TTF/DejaVu*.ttf",
                     "/usr/share/fonts/truetype/liberation/*.ttf",
                     "/usr/share/fonts/liberation/*.ttf"):
