@@ -44,6 +44,12 @@ APPLET_DEFAULTS = {
         "second_timezone": "",       # non-empty = dual clock
         "second_label": "",
     },
+    "weather": {
+        "title": "Clock & Weather",
+        "location": "",              # town or city; empty = no requests
+        "units": "metric",           # metric (C, m/s) | imperial (F, mph)
+        "use_24h": True,
+    },
     "calendar": {
         "title": "Calendar",
         "week_starts_monday": True,
@@ -57,6 +63,10 @@ APPLET_DEFAULTS = {
         "show_gpu": True,
         "show_vram": True,
         "show_net": False,
+        "refresh_seconds": 2,
+    },
+    "pc_monitor": {
+        "title": "PC Monitor",
         "refresh_seconds": 2,
     },
     "input": {
@@ -185,7 +195,11 @@ def mtime():
 def available_fonts():
     """Map of font name -> .ttf path for the fonts we can rely on."""
     fonts = {}
-    for pattern in ("/usr/share/fonts/truetype/dejavu/*.ttf",
+    for pattern in ("/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf",
+                    "/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf",
+                    "/usr/share/fonts/noto/NotoSans-Regular.ttf",
+                    "/usr/share/fonts/noto/NotoSans-Bold.ttf",
+                    "/usr/share/fonts/truetype/dejavu/*.ttf",
                     "/usr/share/fonts/TTF/DejaVu*.ttf",
                     "/usr/share/fonts/truetype/liberation/*.ttf",
                     "/usr/share/fonts/liberation/*.ttf"):

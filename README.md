@@ -212,9 +212,17 @@ spirit of 3DxWare's LCD applets on Windows. Available applets:
   spacenavd config (`~/.spnavrc` or `/etc/spnavrc`), with physical key names.
 - **Clock**: digital or **analog** (hands), 12/24h, seconds, date, custom font,
   colors and size, any time zone, and **dual clock** (two time zones at once).
+- **Clock & Weather**: time, date and current weather with the day's high and
+  low, for the town or city you set, in metric (°C, m/s) or imperial (°F, mph)
+  units. Data comes from
+  [Open-Meteo](https://open-meteo.com) every 20 minutes, with no account or
+  key. It receives the place name once and then coordinates rounded to about
+  10 km; without a location nothing is requested.
 - **Calendar**: month view with today highlighted.
 - **System monitor**: live CPU / RAM / GPU / VRAM / network usage bars with
   temperatures (AMD GPUs via amdgpu sysfs, NVIDIA via `nvidia-smi`).
+- **PC Monitor**: CPU and GPU load with temperatures, RAM, free disk space and
+  battery in large, colour-coded rows that read well from a distance.
 - **Active profile**: shows the current button profile with the function-key
   pad drawn like the physical layout (keys 1-4 at the corners, 5 in the
   middle) so you can see at a glance what each key does.
@@ -388,7 +396,7 @@ The daemon survives device unplug/replug.
 
 ### Applet ideas (contributions welcome)
 
-Media now-playing (MPRIS), weather, pomodoro timer, per-core CPU, disk usage,
+Media now-playing (MPRIS), pomodoro timer, per-core CPU,
 photo slideshow, e-mail/RSS counters, more AI providers (Codex keeps
 `tokens_used` per thread in `~/.codex/state_5.sqlite`)... the applet API is a single pure function
 returning a 320×240 PIL image (see `applets.py`).
@@ -473,6 +481,8 @@ response curve are in *Modules > Utilities > SpaceMouse Navigation*.
   (header constant and transfer format) this project builds on.
 - [spacenavd / FreeSpacenav](https://github.com/FreeSpacenav/spacenavd) by John
   Tsiombikas — the driver that makes these devices usable on Linux in the first place.
+- Weather data by [Open-Meteo.com](https://open-meteo.com/), licensed under
+  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 - Forum archaeology: the hint that the SpacePilot Pro screen is a Logitech GamePanel
   module comes from old 3Dconnexion forum threads and
   [Jeremy Paquette's blog](https://jeremypaquette.com/blog/?post=4).

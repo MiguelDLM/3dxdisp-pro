@@ -43,6 +43,7 @@ import applets
 import lcdconfig
 import aiusage
 import updates
+import weather
 from keyinjector import validate_combo
 from spnav_client import State
 from spplcd import WIDTH, HEIGHT
@@ -58,8 +59,10 @@ except Exception:
 APPLET_LABELS = {
     "mappings": "Button mappings",
     "clock": "Clock",
+    "weather": "Clock & Weather",
     "calendar": "Calendar",
     "system": "System monitor",
+    "pc_monitor": "PC Monitor",
     "input": "6DOF input test",
     "profiles": "Profiles (selector)",
     "active_profile": "Active profile (pad view)",
@@ -77,6 +80,8 @@ FIELD_LABELS = {
     "color": "Color",
     "background": "Background",
     "highlight": "Highlight color",
+    "location": "Town or city (empty = no weather)",
+    "units": "Units",
     "timezone": "Time zone (empty = local)",
     "label": "Label",
     "second_timezone": "2nd time zone (dual clock)",
@@ -99,6 +104,7 @@ FIELD_LABELS = {
 # Option keys that are a fixed choice rather than free text.
 ENUM_FIELDS = {
     "style": ["digital", "analog"],
+    "units": ["metric", "imperial"],
     "claude_source": ["auto", "api", "local"],
 }
 
@@ -205,6 +211,7 @@ class SettingsWindow(QMainWindow):
         self.demo_state = demo_spnav_state()
         # Started on demand by the preview of an AI-usage page.
         self.ai = None
+        self.weather = None
 
         tabs = QTabWidget()
         self.setCentralWidget(tabs)
@@ -791,10 +798,17 @@ class SettingsWindow(QMainWindow):
                 self.ai = aiusage.AIUsage(page)
             else:
                 self.ai.configure(page)
+        if page["type"] == "weather":
+            if self.weather is None:
+                self.weather = weather.Weather(page)
+            else:
+                self.weather.configure(page)
         names = lcdconfig.profile_names(self.cfg)
         first = self.cfg["profiles"][0] if self.cfg["profiles"] else None
         ctx = {"stats": self.stats, "spnav": self.demo_state,
                "ai": self.ai.snapshot() if self.ai else None,
+               "weather": (self.weather.snapshot() if self.weather
+                           else None),
                "profiles_ui": {
                    "names": names,
                    "active": self.cfg["profiles"][0]["name"] if first
@@ -816,6 +830,8 @@ class SettingsWindow(QMainWindow):
     def closeEvent(self, event):
         if self.ai is not None:
             self.ai.stop()
+        if self.weather is not None:
+            self.weather.stop()
         super().closeEvent(event)
 
     def _apply(self):
