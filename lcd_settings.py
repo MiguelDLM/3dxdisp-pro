@@ -62,6 +62,7 @@ APPLET_LABELS = {
     "weather": "Clock & Weather",
     "calendar": "Calendar",
     "system": "System monitor",
+    "pc_monitor": "PC Monitor",
     "input": "6DOF input test",
     "profiles": "Profiles (selector)",
     "active_profile": "Active profile (pad view)",

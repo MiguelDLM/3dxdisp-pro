@@ -220,6 +220,8 @@ spirit of 3DxWare's LCD applets on Windows. Available applets:
 - **Calendar**: month view with today highlighted.
 - **System monitor**: live CPU / RAM / GPU / VRAM / network usage bars with
   temperatures (AMD GPUs via amdgpu sysfs, NVIDIA via `nvidia-smi`).
+- **PC Monitor**: CPU and GPU load with temperatures, RAM, free disk space and
+  battery in large, colour-coded rows that read well from a distance.
 - **Active profile**: shows the current button profile with the function-key
   pad drawn like the physical layout (keys 1-4 at the corners, 5 in the
   middle) so you can see at a glance what each key does.
@@ -393,7 +395,7 @@ The daemon survives device unplug/replug.
 
 ### Applet ideas (contributions welcome)
 
-Media now-playing (MPRIS), pomodoro timer, per-core CPU, disk usage,
+Media now-playing (MPRIS), pomodoro timer, per-core CPU,
 photo slideshow, e-mail/RSS counters, more AI providers (Codex keeps
 `tokens_used` per thread in `~/.codex/state_5.sqlite`)... the applet API is a single pure function
 returning a 320×240 PIL image (see `applets.py`).

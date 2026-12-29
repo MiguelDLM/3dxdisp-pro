@@ -113,6 +113,27 @@ class SystemStats:
                 return None
         return None
 
+    def disk(self, path="/"):
+        """Return (used %, free GB) of a filesystem, counted like df."""
+        space = shutil.disk_usage(path)
+        usable = space.used + space.free
+        return (100.0 * space.used / usable if usable else 0.0,
+                space.free / 1e9)
+
+    def battery(self):
+        """Return (charge %, on external power), or None without one."""
+        for path in sorted(glob.glob("/sys/class/power_supply/BAT*")):
+            percent = self._read_int(os.path.join(path, "capacity"))
+            if percent is None:
+                continue
+            try:
+                with open(os.path.join(path, "status")) as fp:
+                    plugged = fp.read().strip() != "Discharging"
+            except OSError:
+                plugged = False
+            return min(100, percent), plugged
+        return None
+
     def cpu_temp(self):
         temp = (self._read_int(self._cpu_temp_file)
                 if self._cpu_temp_file else None)

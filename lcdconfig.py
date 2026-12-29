@@ -64,6 +64,10 @@ APPLET_DEFAULTS = {
         "show_net": False,
         "refresh_seconds": 2,
     },
+    "pc_monitor": {
+        "title": "PC Monitor",
+        "refresh_seconds": 2,
+    },
     "input": {
         "title": "6DOF input test",
         "axis_range": 350,

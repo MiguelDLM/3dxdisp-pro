@@ -431,6 +431,61 @@ def render_system(cfg, stats):
 
 
 # --------------------------------------------------------------------------
+# PC monitor
+# --------------------------------------------------------------------------
+
+def _level_color(value, warn, hot):
+    if value >= hot:
+        return (240, 80, 70)
+    return (245, 180, 50) if value >= warn else (60, 190, 120)
+
+
+def render_pc_monitor(cfg, stats):
+    img = Image.new("RGB", (WIDTH, HEIGHT), PANEL_BG)
+    d = ImageDraw.Draw(img)
+
+    def row(n, name, percent, extra, extra_color, color):
+        y = 6 + n * 46
+        _panel_text(d, 13, y - 1, name, 21, (255, 255, 255), bold=True)
+        _panel_text(d, 140, y - 5,
+                    "--" if percent is None else f"{percent:.0f}%", 24,
+                    (255, 255, 255), bold=True, align="r")
+        _panel_text(d, 308, y, extra, 19, extra_color, align="r", width=160)
+        d.rectangle([12, y + 31, 307, y + 37], fill=(34, 44, 56))
+        length = round(296 * min(100, percent or 0) / 100)
+        if length > 0:
+            d.rectangle([12, y + 31, 11 + length, y + 37], fill=color)
+
+    def temperature(value):
+        if value is None:
+            return "-- °C", PANEL_DIM
+        return f"{value:.0f} °C", _level_color(value, 80, 92)
+
+    cpu = stats.cpu_percent()
+    row(0, "CPU", cpu, *temperature(stats.cpu_temp()),
+        _level_color(cpu, 70, 90))
+    gpu = stats.gpu()
+    busy = gpu[0] if gpu else None
+    row(1, "GPU", busy, *temperature(gpu[3] if gpu else None),
+        _level_color(busy or 0, 70, 90))
+    used, total = stats.memory()
+    ram = 100 * used / total if total else 0
+    row(2, "RAM", ram, f"{used:.1f} / {total:.0f} GB", PANEL_DIM,
+        _level_color(ram, 75, 90))
+    disk, free = stats.disk()
+    row(3, "DISK", disk, f"{free:.0f} GB free", PANEL_DIM,
+        _level_color(disk, 80, 92))
+    battery = stats.battery()
+    if battery is None:
+        row(4, "BAT", None, "No battery", PANEL_DIM, None)
+    else:
+        charge, plugged = battery
+        row(4, "BAT", charge, "Plugged in" if plugged else "On battery",
+            PANEL_DIM, _level_color(100 - charge, 70, 85))
+    return img
+
+
+# --------------------------------------------------------------------------
 # 6DOF input test
 # --------------------------------------------------------------------------
 
@@ -805,6 +860,7 @@ RENDERERS = {
     "weather": lambda cfg, ctx: render_weather(cfg, ctx.get("weather")),
     "calendar": lambda cfg, ctx: render_calendar(cfg),
     "system": lambda cfg, ctx: render_system(cfg, ctx["stats"]),
+    "pc_monitor": lambda cfg, ctx: render_pc_monitor(cfg, ctx["stats"]),
     "input": lambda cfg, ctx: render_input(cfg, ctx.get("spnav")),
     "profiles": lambda cfg, ctx: render_profiles(cfg, ctx["profiles_ui"]),
     "active_profile": lambda cfg, ctx: render_active_profile(
@@ -818,7 +874,7 @@ def refresh_interval(page_cfg):
     t = page_cfg["type"]
     if t == "input":
         return 0.15
-    if t == "system":
+    if t in ("system", "pc_monitor"):
         return max(1, int(page_cfg["refresh_seconds"]))
     if t == "ai_usage":
         # The poller works in the background; re-drawing every 15s only
